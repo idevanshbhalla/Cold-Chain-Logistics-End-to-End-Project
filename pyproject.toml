@@ -1,0 +1,39 @@
+[project]
+name = "cold-chain-logistics"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Devansh Bhalla", email = "info.devanshbhalla@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "altair>=6.4.0",
+    "faiss-cpu>=1.16.1",
+    "langchain-community>=0.4.2",
+    "langchain-huggingface>=1.3.0",
+    "langchain-openai>=1.8.9",
+    "langchain-pinecone>=0.2.13",
+    "langgraph>=1.3.3",
+    "langgraph-checkpoint>=4.3.2",
+    "langsmith>=0.16.12",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
+    "pinecone>=7.3.0",
+    "pydantic-settings>=2.16.4",
+    "pyodbc>=5.5.0",
+    "pypdf>=7.3.1",
+    "python-dotenv>=1.2.4",
+    "scikit-learn>=1.10.0",
+    "sentence-transformers>=6.3.0",
+    "sqlalchemy>=2.1.10",
+    "streamlit>=1.68.0",
+    "torch>=2.15.0",
+]
+
+[project.scripts]
+cold-chain-logistics = "cold_chain_logistics:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
