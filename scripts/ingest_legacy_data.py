@@ -2,8 +2,11 @@ from pathlib import Path
 import pandas as pd
 import urllib
 import os
+import pyodbc
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
+
+
 
 # __file__ is 'experiment/phase-0/ingest_legacy_data.py'
 script_dir = Path(__file__).resolve().parent # points to experiment/phase-0
@@ -17,6 +20,7 @@ db_host = os.getenv("SQL_SERVER_HOST", "localhost")
 db_port = os.getenv("SQL_SERVER_PORT", "1433")
 db_user = os.getenv("SQL_ADMIN_USER")
 db_password = os.getenv("SQL_ADMIN_PASSWORD")
+db_name = os.getenv("SQL_DATABASE", "ColdChainDB")
 
 # 1. Load the raw dataset
 print(f"Loading CSV from {data_path}...")
@@ -43,20 +47,40 @@ df_legacy['SYS_INGEST_FLAG'] = 'Y'
 
 # 3. Connect to Docker MSSQL Server
 print("Connecting to legacy MSSQL Database...")
-# Use the pyodbc driver. (Ensure you have ODBC Driver 17 or 18 for SQL Server installed on your OS)
-connection_string = (
-        f"DRIVER={{ODBC Driver 18 for SQL Server}};"
-        f"SERVER={db_host},{db_port};"
-        f"DATABASE=master;"
-        f"UID={db_user};"
-        f"PWD={db_password};"
-        f"Encrypt=no;"
-        f"TrustServerCertificate=yes;"
+# Prefer a Microsoft SQL Server ODBC driver, then fall back to the built-in Windows
+# "SQL Server" driver so the script works on machines that predate Driver 17/18.
+installed_drivers = pyodbc.drivers()
+preferred_drivers = (
+    "ODBC Driver 18 for SQL Server",
+    "ODBC Driver 17 for SQL Server",
+    "SQL Server",
+)
+odbc_driver = next(
+    (driver for driver in preferred_drivers if driver in installed_drivers),
+    None,
+)
+if odbc_driver is None:
+    raise RuntimeError(
+        "No ODBC SQL Server driver is installed. "
+        "Install Microsoft ODBC Driver 18 for SQL Server and rerun this script."
     )
+
+connection_string = (
+    f"DRIVER={{{odbc_driver}}};"
+    f"SERVER={db_host},{db_port};"
+    f"DATABASE={db_name};"
+    f"UID={db_user};"
+    f"PWD={db_password};"
+    f"Encrypt=yes;"
+    f"TrustServerCertificate=yes;"
+)
 
 params = urllib.parse.quote_plus(connection_string)
 
-engine = create_engine(f"mssql+pyodbc:///?odbc_connect={params}")
+engine = create_engine(
+    f"mssql+pyodbc:///?odbc_connect={params}",
+    fast_executemany=True
+)
 
 # 4. Ingest data into the messy table name
 table_name = 'TBL_SC_FLEET_HIST_RAW'
