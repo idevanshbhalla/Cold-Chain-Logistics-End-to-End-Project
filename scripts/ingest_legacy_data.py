@@ -3,10 +3,14 @@ import pandas as pd
 import urllib
 import os
 import pyodbc
+import sys
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 
-
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 # __file__ is 'experiment/phase-0/ingest_legacy_data.py'
 script_dir = Path(__file__).resolve().parent # points to experiment/phase-0

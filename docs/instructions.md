@@ -148,7 +148,7 @@ CREATE TABLE FDE_VIEWS.AgentAuditLog (
 
 -- Grant the agent user permission to write only to this specific table
 ```
-GRANT INSERT ON FDE_VIEWS.AgentAuditLog TO USR_FDE_RO;
+GRANT INSERT ON FDE_VIEWS.AgentAuditLog TO USER_FDE_RO;
 ```
 
 ## Phase 5
