@@ -15,8 +15,7 @@ import pypdf
 from dotenv import load_dotenv
 from pinecone import Pinecone, ServerlessSpec
 from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_openai import OpenAIEmbeddings
+from src.cold_chain_logistics.embedding_config import get_embedding_config
 from langchain_pinecone import PineconeVectorStore
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
@@ -46,27 +45,9 @@ if HASH_CACHE_FILE.exists():
 # ==========================================
 # 2. DYNAMIC ENVIRONMENT ROUTING
 # ==========================================
-EMBEDDINGS_MODEL_SETTING = os.getenv("EMBEDDINGS_MODEL", "LOCAL").strip().upper()
 
-if EMBEDDINGS_MODEL_SETTING == "OPENAI":
-    print("🤖 Mode: Utilizing Cloud OpenAI Embeddings (1536 Dim)...")
-    embeddings = OpenAIEmbeddings()
-    INDEX_NAME = "fde-sop-index-openai"
-    TARGET_DIMENSION = 1536
-else:
-    local_model_target = (
-        os.getenv("LOCAL_EMBEDDING_MODEL")
-        or os.getenv("Local_Embedding_model")
-        or "BAAI/bge-m3"
-    ).strip()
+embeddings, INDEX_NAME, TARGET_DIMENSION, embedding_identity = get_embedding_config()
 
-    print(f"🤗 Mode: Local Fallback Settings Activated. Launching [{local_model_target}]")
-    embeddings = HuggingFaceEmbeddings(
-        model_name=local_model_target,
-        model_kwargs={"device": "cpu"},
-    )
-    INDEX_NAME = "fde-sop-index-local"
-    TARGET_DIMENSION = 1024
 
 # ===========================
 # 3. PINECONE PROVISIONING
@@ -81,9 +62,7 @@ PINECONE_REGION = os.getenv("PINECONE_REGION", "us-east-1").strip()
 if INDEX_NAME in existing_indexes:
     desc = pc.describe_index(INDEX_NAME)
     if desc.dimension != TARGET_DIMENSION:
-        print(f"⚠️ Purging mismatched {desc.dimension} dim index...")
-        pc.delete_index(INDEX_NAME)
-        existing_indexes = [name for name in existing_indexes if name != INDEX_NAME]
+        raise ValueError(f"Dimension mismatch: Expected {TARGET_DIMENSION}, but found {desc.dimension}. Please configure a new index name.")
 
 if INDEX_NAME not in existing_indexes:
     print(
@@ -218,10 +197,6 @@ for deleted_file in deleted_files:
         cache_modified = True
     except Exception as e:
         print(f"❌ Failed to purge {deleted_file}: {e}")
-
-embedding_identity = EMBEDDINGS_MODEL_SETTING
-if EMBEDDINGS_MODEL_SETTING != "OPENAI":
-    embedding_identity = f"LOCAL:{local_model_target}"
 
 for file_name, file_path in current_files.items():
     file_bytes = file_path.read_bytes()
