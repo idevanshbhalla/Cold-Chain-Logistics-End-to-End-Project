@@ -3,10 +3,14 @@ import pandas as pd
 import urllib
 import os
 import pyodbc
+import sys
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 
-
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 # __file__ is 'experiment/phase-0/ingest_legacy_data.py'
 script_dir = Path(__file__).resolve().parent # points to experiment/phase-0
@@ -85,6 +89,13 @@ engine = create_engine(
 # 4. Ingest data into the messy table name
 table_name = 'TBL_SC_FLEET_HIST_RAW'
 print(f"Ingesting into {table_name}. This may take a minute...")
-df_legacy.to_sql(table_name, engine, if_exists='replace', index=False, schema='dbo')
+df_legacy.to_sql(
+    table_name,
+    engine,
+    if_exists='fail',
+    index=False,
+    schema='dbo'
+)
+
 
 print("✅ Legacy data ingestion complete!")
