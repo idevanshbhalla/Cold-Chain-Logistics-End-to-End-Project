@@ -2,6 +2,8 @@
 
 An AI decision-support console for refrigerated-freight dispatchers. A LangGraph agent works on top of a **legacy SQL Server database**, a **live weather API** and the company's **SOP documents in a vector index**. A React command center shows the telemetry, the SOP verdicts and every step the agent actually takes.
 
+**Live demo:** https://136-65-52-185.sslip.io (login credentials on request)
+
 > **Study guide:** open [`docs/project-guide.html`](docs/project-guide.html) in a browser for the full architecture, request flows, decision trees, a file-by-file walkthrough, and HLD/LLD guidance.
 
 > Portfolio project for AI / Forward-Deployed Engineer roles. All numbers in the UI come from real queries. Nothing is mocked or invented.
@@ -167,6 +169,16 @@ cd frontend && npm run dev
 Production build of the UI: `cd frontend && npm run build` (output in `frontend/dist`).
 
 The original Streamlit prototype (`src/cold_chain_logistics/ui.py`) is kept for reference. It is unfinished and does not run as committed.
+
+## 6b. Live deployment
+
+The demo runs on a single Google Compute Engine VM:
+
+- **nginx** terminates HTTPS (Let's Encrypt, auto-renewing), serves the React build, and reverse-proxies `/api` to the API with buffering off for streaming. Basic auth protects the site, and the chat endpoint is rate-limited.
+- **uvicorn** runs the FastAPI app as a `systemd` service on `127.0.0.1:8000` (restarts on failure and on boot).
+- **SQL Server** runs in Docker on the same VM and is reached on `localhost` with the read-only `USER_FDE_RO` login, so the database port does not need to be public.
+
+Update the deployment with `git pull` plus `sudo systemctl restart coldchain-api` on the VM, and rebuild and upload `frontend/dist` for UI changes.
 
 ## 7. API
 
